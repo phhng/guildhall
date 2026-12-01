@@ -2,13 +2,15 @@
 
 # dependencies
 node_modules/
-docs/
 
 # Expo
 .expo/
 dist/
 web-build/
 expo-env.d.ts
+test-results/
+playwright-report/
+blob-report/
 
 # Native
 .kotlin/
@@ -40,3 +42,5 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+docs/

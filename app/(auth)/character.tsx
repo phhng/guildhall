@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { ErrorBanner, Field, GoldButton, Heading, Panel, Screen, Txt } from '@/components/ui';
+import { ErrorToast, Field, GoldButton, Heading, Panel, Screen, Txt } from '@/components/ui';
 import { AVATARS, CLASS_INFO } from '@/features/character/classes';
 import { CLASSES, type CharacterClass } from '@/services/schemas';
 import { useAuth } from '@/store/authStore';
@@ -15,7 +15,7 @@ export default function CharacterCreation() {
   return (
     <Screen headerless>
       <Heading size={32}>Create your character</Heading>
-      <ErrorBanner message={error} />
+      <ErrorToast message={error} />
       <Field label="Character name" value={displayName} onChangeText={setName} autoCapitalize="words" />
       <Txt muted>Class</Txt>
       {CLASSES.map((k) => {

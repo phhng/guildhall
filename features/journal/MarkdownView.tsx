@@ -2,7 +2,7 @@ import { Linking, Text, View } from 'react-native';
 import { useTheme } from '@/theme/useTheme';
 import { parseMarkdown } from './markdown';
 
-export function Markdown({ source }: { source: string }) {
+export function MarkdownView({ source }: { source: string }) {
   const { c, fonts } = useTheme();
   return (
     <View style={{ gap: 6 }}>

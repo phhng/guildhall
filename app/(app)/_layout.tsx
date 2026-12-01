@@ -27,6 +27,8 @@ export default function AppLayout() {
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       <Stack.Screen name="profile" options={{ title: 'Profile', headerRight: () => null }} />
       <Stack.Screen name="achievements" options={{ title: 'Achievements' }} />
+      <Stack.Screen name="members" options={{ title: 'Members and invites' }} />
+      <Stack.Screen name="audit-log" options={{ title: 'Audit log' }} />
     </Stack>
   );
 }

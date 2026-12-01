@@ -76,9 +76,22 @@ export const AssignQuestSchema = z.object({ questId: id, assigneeId: id.nullable
 // Layouts are stored per column count ("1".."6") so phones and desktops each keep their own arrangement.
 export const SetLayoutSchema = z.object({ campaignId: id, cols: z.number().int().min(1).max(6), items: z.array(MoveWidgetSchema).min(1).max(50) });
 export const MemberSchema = z.object({ userId: id, displayName: name, avatar: z.string().nullable(), characterClass: ClassSchema.nullable(), role: RoleSchema });
+export const INVITABLE_ROLES = ['officer', 'adventurer', 'squire'] as const;
+const InvitedRoleSchema = z.enum(INVITABLE_ROLES);
+export const CreateInviteSchema = z.object({
+  guildhallId: id, role: InvitedRoleSchema.default('squire'),
+  expiresInHours: z.number().int().min(1).max(720).default(168),
+  maxUses: z.number().int().min(1).max(100).default(1),
+});
+export const JoinInviteSchema = z.object({ code: z.string().trim().min(16).max(64) });
+export const SetMemberRoleSchema = z.object({ guildhallId: id, userId: id, role: InvitedRoleSchema });
+export const RemoveMemberSchema = z.object({ guildhallId: id, userId: id });
 export type AssignQuestInput = z.input<typeof AssignQuestSchema>;
 export type SetLayoutInput = z.input<typeof SetLayoutSchema>;
 export type Member = z.infer<typeof MemberSchema>;
+export type CreateInviteInput = z.input<typeof CreateInviteSchema>;
+export type SetMemberRoleInput = z.input<typeof SetMemberRoleSchema>;
+export type RemoveMemberInput = z.input<typeof RemoveMemberSchema>;
 
 // ----- Phase 3 additions -----
 export const CreateWidgetSchema = z.object({ campaignId: id, type: z.enum(WIDGET_TYPES), x: z.number().int().min(0).max(5).default(0), y: z.number().int().min(0).max(1000).default(1000), w: z.number().int().min(1).max(6), h: z.number().int().min(1).max(12) });

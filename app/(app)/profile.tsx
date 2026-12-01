@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { ErrorBanner, Field, GoldButton, Heading, Panel, Screen, Txt } from '@/components/ui';
+import { ErrorToast, Field, GoldButton, Heading, Panel, Screen, Txt } from '@/components/ui';
 import { AchievementGrid } from '@/features/achievements/AchievementGrid';
 import { AVATARS, CLASS_INFO } from '@/features/character/classes';
 import { useAuth } from '@/store/authStore';
@@ -12,6 +12,7 @@ import { useSettings } from '@/store/settingsStore';
 import { useWorkspace } from '@/store/workspaceStore';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/theme/useTheme';
+import { useNotification } from '@/store/notificationStore';
 
 export default function Profile() {
   const router = useRouter();
@@ -26,7 +27,6 @@ export default function Profile() {
   const [profileImage, setProfileImage] = useState<string | null>(user?.profileImage ?? null);
   const [bannerImage, setBannerImage] = useState<string | null>(user?.bannerImage ?? null);
   const [pickerError, setPickerError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
 
   const chooseImage = async (target: 'profile' | 'banner') => {
     setPickerError(null);
@@ -42,7 +42,6 @@ export default function Profile() {
       if (!uri) throw new Error('The selected image could not be opened.');
       if (target === 'profile') setProfileImage(uri);
       else setBannerImage(uri);
-      setSaved(false);
     } catch (e) {
       setPickerError(errorMessage(e));
     }
@@ -50,14 +49,13 @@ export default function Profile() {
 
   const save = async () => {
     const updated = await updateProfile({ displayName, characterClass, avatar, profileImage, bannerImage });
-    setSaved(updated);
+    if (updated) useNotification.getState().show('Your profile has been updated.', 'success');
   };
 
   return (
     <Screen loading={Boolean(gamification && campaignId && achievementsLoading)}>
       <Heading>Edit your profile</Heading>
-      <ErrorBanner message={error ?? pickerError} />
-      {saved && <Txt accessibilityRole="alert">Your profile has been updated.</Txt>}
+      <ErrorToast message={error ?? pickerError} />
 
       <Panel style={{ padding: 0, overflow: 'visible' }}>
         <View style={{ height: 154, backgroundColor: c.leatherEdge, borderTopLeftRadius: radius, borderTopRightRadius: radius, overflow: 'hidden' }}>
@@ -72,22 +70,22 @@ export default function Profile() {
           <View style={{ flexDirection: 'row', justifyContent: profileImage ? 'flex-start' : 'center', gap: 8 }}>
             <GoldButton variant="ghost" label="Choose portrait" onPress={() => chooseImage('profile')}
               style={profileImage ? { flex: 1, minWidth: 0, paddingHorizontal: 8 } : { width: '75%', paddingHorizontal: 8 }} />
-            {profileImage && <GoldButton variant="ghost" label="Remove" onPress={() => { setProfileImage(null); setSaved(false); }} style={{ flex: 1, minWidth: 0, paddingHorizontal: 8 }} />}
+            {profileImage && <GoldButton variant="ghost" label="Remove" onPress={() => setProfileImage(null)} style={{ flex: 1, minWidth: 0, paddingHorizontal: 8 }} />}
           </View>
           <View style={{ flexDirection: 'row', justifyContent: bannerImage ? 'flex-start' : 'center', gap: 8 }}>
             <GoldButton variant="ghost" label="Choose banner" onPress={() => chooseImage('banner')}
               style={bannerImage ? { flex: 1, minWidth: 0, paddingHorizontal: 8 } : { width: '75%', paddingHorizontal: 8 }} />
-            {bannerImage && <GoldButton variant="ghost" label="Remove" onPress={() => { setBannerImage(null); setSaved(false); }} style={{ flex: 1, minWidth: 0, paddingHorizontal: 8 }} />}
+            {bannerImage && <GoldButton variant="ghost" label="Remove" onPress={() => setBannerImage(null)} style={{ flex: 1, minWidth: 0, paddingHorizontal: 8 }} />}
           </View>
         </View>
       </Panel>
 
-      <Field label="Display name" value={displayName} onChangeText={(value) => { setDisplayName(value); setSaved(false); }} autoCapitalize="words" maxLength={40} />
+      <Field label="Display name" value={displayName} onChangeText={setDisplayName} autoCapitalize="words" maxLength={40} />
       <Txt muted>Class</Txt>
       {CLASSES.map((item) => {
         const selected = item === characterClass;
         return (
-          <Pressable key={item} accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={`${CLASS_INFO[item].label}. ${CLASS_INFO[item].blurb}`} onPress={() => { setCharacterClass(item); setSaved(false); }}
+          <Pressable key={item} accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={`${CLASS_INFO[item].label}. ${CLASS_INFO[item].blurb}`} onPress={() => setCharacterClass(item)}
             style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius, borderWidth: selected ? 2 : 1, borderColor: selected ? c.gold : c.leatherEdge, backgroundColor: c.leather }}>
             <Text style={{ fontSize: 26, color: c.gold, width: 36, textAlign: 'center' }}>{CLASS_INFO[item].rune}</Text>
             <View style={{ flex: 1 }}>
@@ -101,7 +99,7 @@ export default function Profile() {
       <Txt muted>Avatar icon</Txt>
       <Panel style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {AVATARS.map((item) => (
-          <Pressable key={item} accessibilityRole="radio" accessibilityLabel={`Avatar ${item}`} accessibilityState={{ selected: item === avatar }} onPress={() => { setAvatar(item); setProfileImage(null); setSaved(false); }}
+          <Pressable key={item} accessibilityRole="radio" accessibilityLabel={`Avatar ${item}`} accessibilityState={{ selected: item === avatar }} onPress={() => { setAvatar(item); setProfileImage(null); }}
             style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', borderWidth: item === avatar ? 2 : 1, borderColor: item === avatar ? c.gold : c.leatherEdge }}>
             <Text style={{ fontSize: 26 }}>{item}</Text>
           </Pressable>
@@ -119,7 +117,7 @@ export default function Profile() {
         <Panel><Txt muted>Choose a campaign to see your party achievements.</Txt></Panel>
       ) : (
         <Panel>
-          <ErrorBanner message={achievementsError} />
+          <ErrorToast message={achievementsError} />
           {achievementsLoading ? <Txt muted>Gathering your achievements...</Txt> : <AchievementGrid quests={quests} members={members} />}
         </Panel>
       )}

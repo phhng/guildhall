@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { ErrorBanner, GoldButton, Heading, Panel, Screen, Txt } from '@/components/ui';
+import { ErrorToast, GoldButton, Heading, Panel, Screen, Txt } from '@/components/ui';
 import { AchievementGrid } from '@/features/achievements/AchievementGrid';
 import { useCampaignData } from '@/features/warroom/useCampaignData';
 import { useWorkspace } from '@/store/workspaceStore';
@@ -25,7 +25,7 @@ export default function Achievements() {
         </Panel>
       ) : (
         <>
-          <ErrorBanner message={error} />
+          <ErrorToast message={error} />
           <AchievementGrid quests={quests} members={members} presentation="standalone" />
         </>
       )}

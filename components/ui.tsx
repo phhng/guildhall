@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/useTheme';
 import { useRouteReadiness } from './routeLoading';
+import { useNotification } from '@/store/notificationStore';
 
 export function Screen({ children, headerless, loading = false }: { children: ReactNode; headerless?: boolean; loading?: boolean }) {
   const { c, space } = useTheme();
@@ -61,12 +62,10 @@ export function Field({ label, ...p }: TextInputProps & { label: string }) {
   );
 }
 
-export function ErrorBanner({ message }: { message: string | null }) {
-  const { c, radius } = useTheme();
-  if (!message) return null;
-  return (
-    <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ borderWidth: 1, borderColor: c.danger, borderRadius: radius, padding: 12, backgroundColor: c.leather }}>
-      <Txt style={{ color: c.danger }}>{message}</Txt>
-    </View>
-  );
+export function ErrorToast({ message }: { message: string | null }) {
+  const show = useNotification((state) => state.show);
+  useEffect(() => {
+    if (message) show(message);
+  }, [message, show]);
+  return null;
 }

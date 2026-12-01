@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { GoldButton, Txt } from '@/components/ui';
-import { Markdown } from '@/features/journal/Markdown';
+import { MarkdownView } from '@/features/journal/MarkdownView';
 import { ago, describeAction } from '@/features/warroom/activity';
 import { useCampaignData } from '@/features/warroom/useCampaignData';
 import { CONFIG_SCHEMAS } from '@/services/schemas';
 import { useTheme } from '@/theme/useTheme';
-import { useErrorAlert } from '@/store/errorAlertStore';
+import { useNotification } from '@/store/notificationStore';
 import type { WidgetProps } from './types';
 import { useWidgetConfig } from './useWidgetConfig';
 
@@ -18,7 +18,7 @@ export function CampaignJournal({ widget, campaignId }: WidgetProps) {
   const [draft, setDraft] = useState(config.notes);
   useEffect(() => { if (!editing) setDraft(config.notes); }, [config.notes, editing]);
   const nameOf = (id: string) => members.find((m) => m.userId === id)?.displayName ?? 'Someone';
-  const submit = async () => { const err = await save({ notes: draft }); if (err) useErrorAlert.getState().show(err); else setEditing(false); };
+  const submit = async () => { const err = await save({ notes: draft }); if (err) useNotification.getState().show(err); else setEditing(false); };
 
   return (
     <ScrollView contentContainerStyle={{ padding: 10, gap: 10 }}>
@@ -34,7 +34,7 @@ export function CampaignJournal({ widget, campaignId }: WidgetProps) {
         </>
       ) : (
         <>
-          {config.notes ? <Markdown source={config.notes} /> : <Txt muted>The journal is empty. Record what the party learned.</Txt>}
+          {config.notes ? <MarkdownView source={config.notes} /> : <Txt muted>The journal is empty. Record what the party learned.</Txt>}
           <GoldButton label="Edit notes" variant="ghost" onPress={() => setEditing(true)} />
         </>
       )}

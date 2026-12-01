@@ -8,7 +8,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { useAuth } from '@/store/authStore';
 import { useTheme } from '@/theme/useTheme';
 import { RouteTransition } from '@/components/routeLoading';
-import { ErrorAlertHost } from '@/components/ErrorAlertHost';
+import { NotificationRibbon } from '@/components/NotificationRibbon';
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({ Cinzel_700Bold, CrimsonText_400Regular, CrimsonText_600SemiBold });
@@ -40,7 +40,7 @@ export default function RootLayout() {
       <RouteTransition pathname={pathname}>
         <Slot />
       </RouteTransition>
-      <ErrorAlertHost />
+      <NotificationRibbon />
     </GestureHandlerRootView>
   );
 }

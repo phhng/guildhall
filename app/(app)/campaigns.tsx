@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
-import { ErrorBanner, Field, GoldButton, Panel, Screen, Txt } from '@/components/ui';
-import { ROLE_LABEL } from '@/services/permissions';
+import { ErrorToast, Field, GoldButton, Panel, Screen, Txt } from '@/components/ui';
+import { can, ROLE_LABEL } from '@/services/permissions';
 import { useRole, useWorkspace } from '@/store/workspaceStore';
 
 export default function Campaigns() {
@@ -17,7 +17,7 @@ export default function Campaigns() {
   return (
     <Screen loading={!loaded}>
       <Txt muted>Your role here: {role ? ROLE_LABEL[role] : 'unknown'}</Txt>
-      <ErrorBanner message={error} />
+      <ErrorToast message={error} />
       {campaigns.length === 0 && <Txt muted>No campaigns yet. An Officer or Guildmaster can launch the first one.</Txt>}
       {campaigns.map((c) => (
         <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={`Open campaign ${c.name}`} onPress={() => { selectCampaign(c.id); router.push('/war-room'); }}>
@@ -27,6 +27,8 @@ export default function Campaigns() {
           </Panel>
         </Pressable>
       ))}
+      <GoldButton variant="ghost" label="Members and invites" onPress={() => router.push('/members')} />
+      {can(role, 'audit.read') && <GoldButton variant="ghost" label="Audit log" onPress={() => router.push('/audit-log')} />}
       {/* Shown to everyone on purpose in Phase 1: try it as a Squire later and see the service reject it. */}
       <Panel>
         <Field label="Campaign name" value={name} onChangeText={setName} autoCapitalize="words" placeholder="The Lost Roadmap" />

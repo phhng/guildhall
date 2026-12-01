@@ -24,7 +24,7 @@ export default function Settings() {
         <Row label="Gamification (XP, levels, loot)" value={gamification} onChange={(v) => set({ gamification: v })} />
         <Row label="Notifications" value={notifications} onChange={(v) => set({ notifications: v })} />
       </Panel>
-      <Txt muted>Data export and account deletion arrive in Phase 4 with the audit log.</Txt>
+      <Txt muted>Data export and account deletion are planned for a later phase.</Txt>
       <GoldButton label="Sign out" variant="ghost" onPress={signOut} />
     </Screen>
   );

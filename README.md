@@ -20,6 +20,7 @@ Data is a mock, in-memory backend, so it resets when the app reloads.
 - Initiative Tracker, Boss Fight, Campaign Journal, Calendar of Sessions, XP and Achievements, and Activity Feed.
 - A loading cover on navigation that waits for destination data before revealing the page.
 - Spellbook: add or remove widgets. Undo and redo layout changes.
+- Invite codes with expiry, role and use limits; member management and an Officer-and-above audit log.
 
 ## Requirements
 
@@ -72,6 +73,7 @@ Every screen size keeps its own layout, so a phone and a desktop can be arranged
 | Adventurer | Create and move quests, arrange widgets |
 | Squire | View only |
 
+Guildmasters can change member roles. Officers and Guildmasters can remove members and read the audit log.
 Permissions are enforced in the service layer on every write, not only by hiding buttons.
 
 ## Project layout
@@ -84,8 +86,23 @@ services/     Api interface, Zod schemas, permissions, audit log, rate limit, re
 store/        Zustand state
 theme/        palettes, fonts, useTheme
 utils/        env, crypto, haptics and sound hooks
-docs/         PHASES.txt
+tests/        Playwright browser tests
+docs/         PHASES.txt, Playwright testing tutorial
 ```
+
+## Browser tests
+
+The Playwright end-to-end suite launches the Expo web app and exercises real user flows in Chromium at a
+mobile-sized viewport. Install its browser and run the suite with:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+The tests cover profile updates, invites and joining, service-side role rejection, member role changes, and the
+audit log. Read [docs/PLAYWRIGHT_TESTING.md](docs/PLAYWRIGHT_TESTING.md) to learn how the tests are structured,
+why they use accessible locators, and how to inspect a failure trace.
 
 ## Troubleshooting
 

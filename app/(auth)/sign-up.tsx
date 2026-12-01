@@ -1,6 +1,6 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { ErrorBanner, Field, GoldButton, Heading, Panel, Screen, Txt } from '@/components/ui';
+import { ErrorToast, Field, GoldButton, Heading, Panel, Screen, Txt } from '@/components/ui';
 import { useAuth } from '@/store/authStore';
 
 export default function SignUp() {
@@ -13,7 +13,7 @@ export default function SignUp() {
       <Heading size={34}>Join the guild</Heading>
       <Txt muted>Create your account. You will choose your class next.</Txt>
       <Panel>
-        <ErrorBanner message={error} />
+        <ErrorToast message={error} />
         <Field label="Display name" value={displayName} onChangeText={setName} autoCapitalize="words" />
         <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" />
         <Field label="Password (8+ characters)" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />

@@ -15,6 +15,9 @@ const creds = new Map<string, { salt: string; hash: string }>(); // TODO: server
 const sessions = new Map<string, string>(); // token -> userId
 const guildhalls: S.Guildhall[] = [];
 const memberships: S.Membership[] = [];
+const invites: {
+  codeHash: string; guildhallId: string; role: S.Role; expiresAt: number; maxUses: number; uses: number;
+}[] = [];
 const campaigns: S.Campaign[] = [];
 const quests: S.Quest[] = [];
 const widgets: S.Widget[] = [];
@@ -156,6 +159,49 @@ export const mockApi: Api = {
       });
     },
   },
+  invites: {
+    async create(raw) {
+      const i = parse(S.CreateInviteSchema, raw);
+      const code = randomToken(16);
+      const codeHash = await sha256(code);
+      return mutate('invite.create', i.guildhallId, `guildhall:${i.guildhallId}`, () => {
+        const expiresAt = Date.now() + i.expiresInHours * 60 * 60 * 1000;
+        invites.push({ codeHash, guildhallId: i.guildhallId, role: i.role, expiresAt, maxUses: i.maxUses, uses: 0 });
+        return { code, role: i.role, expiresAt, maxUses: i.maxUses };
+      });
+    },
+    async join(rawCode) {
+      await sleep();
+      const { code } = parse(S.JoinInviteSchema, { code: rawCode });
+      const user = actor();
+      rateLimit(`${user.id}:invite.join`, 10, 60_000);
+      const codeHash = await sha256(code);
+      const invite = invites.find((item) => item.codeHash === codeHash);
+      if (!invite) {
+        throw new AppError('VALIDATION', 'That invitation is invalid, expired, or has no uses remaining.');
+      }
+      if (invite.expiresAt <= Date.now() || invite.uses >= invite.maxUses) {
+        appendAudit({
+          actorId: user.id, action: 'invite.join', target: `guildhall:${invite.guildhallId}`,
+          ok: false, detail: 'invitation expired or exhausted', guildhallId: invite.guildhallId,
+        });
+        throw new AppError('VALIDATION', 'That invitation is invalid, expired, or has no uses remaining.');
+      }
+      if (memberships.some((membership) => membership.userId === user.id && membership.guildhallId === invite.guildhallId)) {
+        appendAudit({
+          actorId: user.id, action: 'invite.join', target: `guildhall:${invite.guildhallId}`,
+          ok: false, detail: 'user is already a member', guildhallId: invite.guildhallId,
+        });
+        throw new AppError('CONFLICT', 'You already belong to this guildhall.');
+      }
+      invite.uses += 1;
+      memberships.push({ userId: user.id, guildhallId: invite.guildhallId, role: invite.role });
+      appendAudit({ actorId: user.id, action: 'invite.join', target: `guildhall:${invite.guildhallId}`, ok: true, guildhallId: invite.guildhallId });
+      const guildhall = guildhalls.find((item) => item.id === invite.guildhallId);
+      if (!guildhall) throw new AppError('NOT_FOUND', 'Guildhall not found.');
+      return { ...guildhall, role: invite.role };
+    },
+  },
   quests: {
     async list(campaignId) {
       await sleep();
@@ -222,6 +268,28 @@ export const mockApi: Api = {
         return { userId: u.id, displayName: u.displayName, avatar: u.avatar, characterClass: u.characterClass, role: m.role };
       });
     },
+    async setRole(raw) {
+      const i = parse(S.SetMemberRoleSchema, raw);
+      await mutate('member.role', i.guildhallId, `member:${i.userId}`, () => {
+        const target = memberships.find((membership) => membership.guildhallId === i.guildhallId && membership.userId === i.userId);
+        if (!target) throw new AppError('NOT_FOUND', 'Guildhall member not found.');
+        if (target.role === 'guildmaster' || target.userId === actor().id) {
+          throw new AppError('VALIDATION', 'The Guildmaster cannot be changed here.');
+        }
+        target.role = i.role;
+      });
+    },
+    async remove(raw) {
+      const i = parse(S.RemoveMemberSchema, raw);
+      await mutate('member.remove', i.guildhallId, `member:${i.userId}`, () => {
+        const index = memberships.findIndex((membership) => membership.guildhallId === i.guildhallId && membership.userId === i.userId);
+        if (index < 0) throw new AppError('NOT_FOUND', 'Guildhall member not found.');
+        if (memberships[index].role === 'guildmaster' || memberships[index].userId === actor().id) {
+          throw new AppError('VALIDATION', 'You cannot remove the Guildmaster or yourself.');
+        }
+        memberships.splice(index, 1);
+      });
+    },
   },
   widgets: {
     async list(campaignId) {
@@ -276,11 +344,22 @@ export const mockApi: Api = {
     },
   },
   activity: {
-    // TODO(phase4): the full audit log (incl. denied actions) is Officer-only; this feed shows successful, non-auth events.
     async list(guildhallId, limit = 30) {
       await sleep(60);
       requireMember(guildhallId);
       return readAudit().filter((e) => e.guildhallId === guildhallId && e.ok).slice(-limit).reverse();
+    },
+  },
+  audit: {
+    async list(guildhallId, limit = 50) {
+      await sleep(60);
+      const { user, role } = requireMember(guildhallId);
+      if (!can(role, 'audit.read')) {
+        appendAudit({ actorId: user.id, action: 'audit.read', target: `guildhall:${guildhallId}`, ok: false, detail: `denied for ${role}`, guildhallId });
+        throw new AppError('FORBIDDEN', `A ${ROLE_LABEL[role]} cannot view the audit log.`);
+      }
+      const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.min(Math.floor(limit), 100)) : 50;
+      return readAudit().filter((entry) => entry.guildhallId === guildhallId).slice(-safeLimit).reverse();
     },
   },
   realtime: {

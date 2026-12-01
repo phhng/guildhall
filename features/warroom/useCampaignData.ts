@@ -3,7 +3,7 @@ import { api } from '@/services';
 import { errorMessage } from '@/services/errors';
 import type { AuditEntry, Member, Quest } from '@/services/schemas';
 import { useWorkspace } from '@/store/workspaceStore';
-import { useErrorAlert } from '@/store/errorAlertStore';
+import { useNotification } from '@/store/notificationStore';
 
 // Quests, party and activity for one campaign, kept fresh through the realtime channel.
 export function useCampaignData(campaignId: string | null) {
@@ -15,7 +15,7 @@ export function useCampaignData(campaignId: string | null) {
   const [loading, setLoading] = useState(Boolean(campaignId));
   const setError = useCallback((message: string | null) => {
     setErrorState(message);
-    if (message) useErrorAlert.getState().show(message);
+    if (message) useNotification.getState().show(message);
   }, []);
   const reload = useCallback(async () => {
     if (!guildhallId || !campaignId) { setLoading(false); return; }
